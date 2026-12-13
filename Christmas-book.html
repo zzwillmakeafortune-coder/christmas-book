@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>merry christmas · 圣诞书</title>
-<link rel="preload" href="assets/xiaoya.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/xiaoya-gate.woff2" as="font" type="font/woff2" crossorigin>
 <meta name="theme-color" content="#4383ee">
 <!-- ARPHICPL.TXT
 ARPHIC PUBLIC LICENSE
@@ -88,6 +88,7 @@ Legal Terms
 -->
 <style id="page-style">
 @font-face{font-family:Xiaoya;src:url("assets/xiaoya.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:Xiaoya;src:url("assets/xiaoya-gate.woff2") format("woff2");font-weight:400;font-style:normal;font-display:block;unicode-range:U+5F00,U+542F,U+5723,U+8BDE}
 :root{
   --blue:#8aa2e8; --deep:#3e54a3; --yellow:#efeec9; --paper:#fffef6; --coral:#7f98e0; --ink:#fff;
   --hand:Xiaoya,"Kaiti SC","STKaiti","KaiTi",serif;
@@ -3113,11 +3114,16 @@ vec3 perturbNormalArb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirec
     raf = 0;
     if (!build || !canvas.isConnected) return;
     raf = requestAnimationFrame(frame);
+    // ponytail: 30 fps preview budget; exports retain their own frame rate and resolution.
+    if (document.hidden || cap || now - last < 1000 / 30 - 1) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (document.hidden || cap) return;
     if (outgoing.length) exitFrame(now);
     const still = reduce(), t = still ? 999 : Math.max(-1, (now - build.start) / 1000);
-    if (frameTgt) { frameCur = frameCur ? lerpFrame(frameCur, frameTgt, 1 - Math.exp(-dt * 5)) : frameTgt; applyFrame(frameCur); }
+    if (frameTgt && frameCur !== frameTgt) {
+      const settled = frameCur && ['cx', 'cy', 'w', 'h'].every(k => Math.abs(frameCur[k] - frameTgt[k]) < .1);
+      frameCur = settled ? frameTgt : frameCur ? lerpFrame(frameCur, frameTgt, 1 - Math.exp(-dt * 5)) : frameTgt;
+      applyFrame(frameCur);
+    }
     animate(t, now / 1000);
     if (!dragging) {
       vel *= Math.exp(-dt * 2.2);
@@ -3156,7 +3162,7 @@ vec3 perturbNormalArb(vec3 surf_pos, vec3 surf_norm, vec2 dHdxy, float faceDirec
 
   function resize(){
     if (!renderer || cap) return;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
     renderer.setSize(viewW, viewH, false);
   }
 
@@ -3569,15 +3575,15 @@ const Snow = (() => {
     add(Math.round(9 * area + 4), 2, 5, 11, 46, 78, .35, .6);
   }
   function resize(){
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const dpr = Math.min(devicePixelRatio || 1, 1.25);
     W = innerWidth; H = innerHeight;
     [back, front].forEach(c => { c.width = W * dpr; c.height = H * dpr; c.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0); });
     seed();
   }
   function tick(now){
     raf = requestAnimationFrame(tick);
+    if (document.hidden || document.body.classList.contains('pre') || now - last < 1000 / 30 - 1) return;
     const dt = Math.min(.05, (now - last) / 1000); last = now;
-    if (document.hidden) return;
     gb.clearRect(0, 0, W, H); gf.clearRect(0, 0, W, H);
     const still = matchMedia('(prefers-reduced-motion: reduce)').matches, t = now / 1000;
     const wind = Math.sin(t * .21) * .6 + Math.sin(t * .067 + 1.3) * .4;
